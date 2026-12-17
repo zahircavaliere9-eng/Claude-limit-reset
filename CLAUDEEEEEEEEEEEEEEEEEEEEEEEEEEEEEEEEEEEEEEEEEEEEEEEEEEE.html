@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reinicio de Cuota - Claude AI</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      /* Paleta oficial modo oscuro cálido de Claude */
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #191918;
+      color: #F4F3EE;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 1rem;
+    }
+
+    .contenedor {
+      text-align: center;
+      padding: 2.5rem 2rem;
+      background-color: #242321;
+      border-radius: 1.25rem;
+      border: 1px solid #383633;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .header-claude {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 1.75rem;
+    }
+
+    /* Animación suave de rotación para el símbolo de Claude */
+    .claude-logo {
+      width: 58px;
+      height: 58px;
+      margin-bottom: 1rem;
+      animation: girarLento 28s linear infinite;
+    }
+
+    @keyframes girarLento {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .badge-estado {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background-color: rgba(217, 119, 87, 0.15);
+      color: #D97757;
+      border: 1px solid rgba(217, 119, 87, 0.35);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 1rem;
+    }
+
+    .punto-pulso {
+      width: 8px;
+      height: 8px;
+      background-color: #D97757;
+      border-radius: 50%;
+      animation: pulsar 1.8s infinite;
+    }
+
+    @keyframes pulsar {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    h1 {
+      /* Tipografía estilo editorial característico de Anthropic/Claude */
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      color: #F4F3EE;
+      font-weight: 400;
+      line-height: 1.3;
+    }
+
+    .subtitulo {
+      font-size: 0.92rem;
+      color: #A8A59E;
+      margin-top: 0.5rem;
+    }
+
+    .reloj {
+      display: flex;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .bloque {
+      background-color: #191918;
+      padding: 1.25rem 0.75rem;
+      border-radius: 0.9rem;
+      flex: 1;
+      border: 1px solid #33312E;
+    }
+
+    .numero {
+      display: block;
+      font-size: 2.75rem;
+      font-weight: 700;
+      color: #D97757; /* Terracota Claude */
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .etiqueta {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #9C9992;
+      margin-top: 0.6rem;
+      font-weight: 600;
+    }
+
+    #mensaje-final {
+      margin-top: 1.75rem;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #6BBF8A;
+      min-height: 1.5rem;
+    }
+
+    .footer-marca {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #33312E;
+      font-size: 0.78rem;
+      color: #7A7770;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.4rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="contenedor">
+    <div class="header-claude">
+      <!-- Logotipo oficial vectorial de Claude (Anthropic) -->
+      <svg class="claude-logo" viewBox="0 0 100 100" fill="none" xmlns="http://w3.org" aria-label="Logo de Claude AI">
+        <g stroke="#D97757" stroke-width="7.5" stroke-linecap="round">
+          <line x1="50" y1="10" x2="50" y2="34"/>
+          <line x1="50" y1="66" x2="50" y2="90"/>
+          <line x1="10" y1="50" x2="34" y2="50"/>
+          <line x1="66" y1="50" x2="90" y2="50"/>
+          <line x1="21.7" y1="21.7" x2="38.7" y2="38.7"/>
+          <line x1="61.3" y1="61.3" x2="78.3" y2="78.3"/>
+          <line x1="78.3" y1="21.7" x2="61.3" y2="38.7"/>
+          <line x1="38.7" y1="61.3" x2="21.7" y2="78.3"/>
+          <line x1="34.7" y1="13" x2="43.9" y2="35.2"/>
+          <line x1="56.1" y1="64.8" x2="65.3" y2="87"/>
+          <line x1="13" y1="65.3" x2="35.2" y2="56.1"/>
+          <line x1="64.8" y1="43.9" x2="87" y2="34.7"/>
+        </g>
+      </svg>
+
+      <div class="badge-estado" id="badge">
+        <span class="punto-pulso" id="punto"></span>
+        <span id="texto-badge">Límite de uso activo</span>
+      </div>
+
+      <h1>Reinicio de límite de Claude</h1>
+      <p class="subtitulo">Jueves 17 de diciembre de 2026 • 9:00 AM</p>
+    </div>
+
+    <div class="reloj" id="reloj">
+      <div class="bloque">
+        <span class="numero" id="horas">00</span>
+        <span class="etiqueta">Horas</span>
+      </div>
+      <div class="bloque">
+        <span class="numero" id="minutos">00</span>
+        <span class="etiqueta">Minutos</span>
+      </div>
+      <div class="bloque">
+        <span class="numero" id="segundos">00</span>
+        <span class="etiqueta">Segundos</span>
+      </div>
+    </div>
+
+    <div id="mensaje-final"></div>
+
+    <div class="footer-marca">
+      <span>Claude by Anthropic</span>
+    </div>
+  </div>
+
+  <script>
+    // Fecha objetivo: Jueves 17 de diciembre de 2026 a las 09:00:00 (hora local)
+    const fechaObjetivo = new Date(2026, 11, 17, 9, 0, 0).getTime();
+
+    function actualizarTimer() {
+      const ahora = new Date().getTime();
+      const diferencia = fechaObjetivo - ahora;
+
+      if (diferencia <= 0) {
+        document.getElementById("horas").textContent = "00";
+        document.getElementById("minutos").textContent = "00";
+        document.getElementById("segundos").textContent = "00";
+        document.getElementById("mensaje-final").textContent = "✨ ¡Tu cuota de Claude se ha reseteado!";
+        
+        // Actualizar badge superior a verde
+        const badge = document.getElementById("badge");
+        badge.style.color = "#6BBF8A";
+        badge.style.borderColor = "rgba(107, 191, 138, 0.4)";
+        badge.style.backgroundColor = "rgba(107, 191, 138, 0.15)";
+        document.getElementById("punto").style.backgroundColor = "#6BBF8A";
+        document.getElementById("texto-badge").textContent = "Disponible para usar";
+
+        clearInterval(intervalo);
+        return;
+      }
+
+      const horas = Math.floor(diferencia / (1000 * 60 * 60));
+      const minutos = Math.floor((diferencia % (1000 * 60 * 60)) / (1000 * 60));
+      const segundos = Math.floor((diferencia % (1000 * 60)) / 1000);
+
+      document.getElementById("horas").textContent = String(horas).padStart(2, "0");
+      document.getElementById("minutos").textContent = String(minutos).padStart(2, "0");
+      document.getElementById("segundos").textContent = String(segundos).padStart(2, "0");
+    }
+
+    actualizarTimer();
+    const intervalo = setInterval(actualizarTimer, 1000);
+  </script>
+
+</body>
+</html>
