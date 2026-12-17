@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reinicio de Cuota - Claude AI</title>
+  <style>
+    :root {
+      --bg: #191918;
+      --card: #242321;
+      --border: #383633;
+      --ink: #F4F3EE;
+      --mut: #A8A59E;
+      --accent: #D97757;
+      --accent-soft: rgba(217, 119, 87, 0.16);
+      --ok: #6BBF8A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* ================= CONTADOR CLAUDE ================= */
+    #vista-timer {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      position: relative;
+      z-index: 2;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #vista-timer.oculto {
+      opacity: 0;
+      transform: scale(0.96);
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+    }
+
+    .contenedor {
+      text-align: center;
+      padding: 2.5rem 2rem;
+      background-color: var(--card);
+      border-radius: 1.25rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .header-claude {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .claude-logo {
+      width: 58px;
+      height: 58px;
+      margin-bottom: 1rem;
+      animation: girarLento 28s linear infinite;
+    }
+
+    @keyframes girarLento {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .badge-estado {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(217, 119, 87, 0.35);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 1rem;
+    }
+
+    .punto-pulso {
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent);
+      border-radius: 50%;
+      animation: pulsar 1.8s infinite;
+    }
+
+    @keyframes pulsar {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      color: var(--ink);
+      font-weight: 400;
+      line-height: 1.3;
+    }
+
+    .subtitulo {
+      font-size: 0.92rem;
+      color: var(--mut);
+      margin-top: 0.5rem;
+    }
+
+    .reloj {
+      display: flex;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .bloque {
+      background-color: var(--bg);
+      padding: 1.25rem 0.75rem;
+      border-radius: 0.9rem;
+      flex: 1;
+      border: 1px solid #33312E;
+    }
+
+    .numero {
+      display: block;
+      font-size: 2.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .etiqueta {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #9C9992;
+      margin-top: 0.6rem;
+      font-weight: 600;
+    }
+
+    #mensaje-final {
+      margin-top: 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--ok);
+      min-height: 1.5rem;
+    }
+
+    .footer-marca {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #33312E;
+      font-size: 0.78rem;
+      color: #7A7770;
+    }
+
+    /* ================= SECUENCIA INICIAL ================= */
+    #vista-anim {
+      position: fixed;
+      inset: 0;
+      background: #060508;
+      z-index: 20;
+      display: none;
+      overflow: hidden;
+    }
+
+    #vista-anim.activa {
+      display: block;
+    }
+
+    .escenario {
+      position: absolute;
+      inset: 0;
+    }
+
+    .capa {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.1s ease;
+      overflow: hidden;
+    }
+
+    .capa.act { opacity: 1; }
+
+    .capa img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.14);
+      will-change: transform;
+    }
+
+    .capa.act img {
+      animation: kenburns 11s ease-out forwards;
+    }
+
+    .capa.alt.act img {
+      animation-name: kenburnsAlt;
+    }
+
+    .capa.obj img {
+      object-fit: contain;
+      padding: 14vh 14vw;
+      animation: none !important;
+      transform: scale(0.92);
+      transition: transform 1.2s ease;
+    }
+
+    .capa.obj.act img {
+      transform: scale(1);
+    }
+
+    .capa i {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.82));
+    }
+
+    .capa.obj i { display: none; }
+
+    @keyframes kenburns {
+      from { transform: scale(1.15) translate3d(1.5%, 1%, 0); }
+      to { transform: scale(1.02) translate3d(0, 0, 0); }
+    }
+
+    @keyframes kenburnsAlt {
+      from { transform: scale(1.02) translate3d(0, 0, 0); }
+      to { transform: scale(1.15) translate3d(-1.5%, -1%, 0); }
+    }
+
+    .franjas::before, .franjas::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 8.5vh;
+      background: #000;
+      z-index: 6;
+    }
+    .franjas::before { top: 0; }
+    .franjas::after { bottom: 0; }
+
+    .destello {
+      position: absolute;
+      inset: 0;
+      background: #fff4e6;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 7;
+    }
+    .destello.go { animation: destelloHard 0.45s ease-out; }
+    .destello.soft.go { animation: destelloSoft 0.65s ease-out; }
+
+    @keyframes destelloHard {
+      0% { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+    @keyframes destelloSoft {
+      0% { opacity: 0.2; }
+      100% { opacity: 0; }
+    }
+
+    .escenario.sacudir {
+      animation: sacudida 0.42s ease;
+    }
+
+    @keyframes sacudida {
+      0%, 100% { transform: none; }
+      20% { transform: translate3d(-10px, 5px, 0); }
+      40% { transform: translate3d(9px, -6px, 0); }
+      60% { transform: translate3d(-6px, 4px, 0); }
+      80% { transform: translate3d(4px, -2px, 0); }
+    }
+
+    .subtitulos {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 14vh;
+      text-align: center;
+      padding: 0 7vw;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .subtitulos .en {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      font-size: clamp(1.45rem, 3.1vw, 2.85rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.92);
+    }
+
+    .subtitulos .en span {
+      opacity: 0.16;
+      display: inline-block;
+      margin: 0 0.16em;
+      transition: opacity 0.16s, color 0.2s;
+    }
+
+    .subtitulos .en span.lit { opacity: 1; }
+    .subtitulos .en span.big { color: #f29d82; }
+
+    .subtitulos .es {
+      margin-top: 1vh;
+      font-style: italic;
+      font-size: clamp(1rem, 1.45vw, 1.35rem);
+      color: #e6cfc5;
+      opacity: 0;
+      transition: opacity 0.45s;
+    }
+
+    .subtitulos .es.lit { opacity: 0.92; }
+
+    .controles-anim {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 30;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-hud {
+      background: rgba(25, 25, 24, 0.78);
+      color: #F4F3EE;
+      border: 1px solid rgba(217, 119, 87, 0.45);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-hud:hover {
+      border-color: var(--accent);
+      background: rgba(217, 119, 87, 0.22);
+    }
+
+    /* ================= CIERRE FINAL ================= */
+    #cierre-claude {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: #050506;
+      opacity: 0;
+      transition: opacity 0.85s ease;
+    }
+
+    #cierre-claude.visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    .cierre-img-wrap {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 115px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 24px 8px;
+      overflow: hidden;
+    }
+
+    .cierre-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 6px;
+      transform: scale(0.97);
+      transition: transform 1.2s ease-out;
+      will-change: transform;
+    }
+
+    #cierre-claude.visible .cierre-img-wrap img {
+      transform: scale(1);
+    }
+
+    .cierre-titulo {
+      position: relative;
+      width: 100%;
+      text-align: center;
+      z-index: 3;
+      padding: 6px 1.5rem 16px;
+      background: #050506;
+    }
+
+    .cierre-titulo h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+      letter-spacing: 0.26em;
+      text-indent: 0.26em;
+      color: #F4F3EE;
+      line-height: 1.1;
+    }
+
+    .cierre-linea {
+      width: 110px;
+      height: 1px;
+      margin: 0.45rem auto 0.4rem;
+      background: linear-gradient(90deg, transparent, #D97757, transparent);
+    }
+
+    .cierre-titulo p {
+      font-size: 0.74rem;
+      color: #D97757;
+      letter-spacing: 0.3em;
+      text-indent: 0.3em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CONTADOR CLAUDE -->
+  <main id="vista-timer">
+    <div class="contenedor">
+      <div class="header-claude">
+        <svg class="claude-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo de Claude AI">
+          <g stroke="#D97757" stroke-width="7.5" stroke-linecap="round">
+            <line x1="50" y1="10" x2="50" y2="34"/>
+            <line x1="50" y1="66" x2="50" y2="90"/>
+            <line x1="10" y1="50" x2="34" y2="50"/>
+            <line x1="66" y1="50" x2="90" y2="50"/>
+            <line x1="21.7" y1="21.7" x2="38.7" y2="38.7"/>
+            <line x1="61.3" y1="61.3" x2="78.3" y2="78.3"/>
+            <line x1="78.3" y1="21.7" x2="61.3" y2="38.7"/>
+            <line x1="38.7" y1="61.3" x2="21.7" y2="78.3"/>
+            <line x1="34.7" y1="13" x2="43.9" y2="35.2"/>
+            <line x1="56.1" y1="64.8" x2="65.3" y2="87"/>
+            <line x1="13" y1="65.3" x2="35.2" y2="56.1"/>
+            <line x1="64.8" y1="43.9" x2="87" y2="34.7"/>
+          </g>
+        </svg>
+
+        <div class="badge-estado" id="badge">
+          <span class="punto-pulso" id="punto"></span>
+          <span id="texto-badge">Límite de uso activo</span>
+        </div>
+
+        <h1>Reinicio de límite de Claude</h1>
+        <p class="subtitulo">Jueves 17 de diciembre de 2026 • 9:00 PM</p>
+      </div>
+
+      <div class="reloj" id="reloj">
+        <div class="bloque">
+          <span class="numero" id="horas">00</span>
+          <span class="etiqueta">Horas</span>
+        </div>
+        <div class="bloque">
+          <span class="numero" id="minutos">00</span>
+          <span class="etiqueta">Minutos</span>
+        </div>
+        <div class="bloque">
+          <span class="numero" id="segundos">00</span>
+          <span class="etiqueta">Segundos</span>
+        </div>
+      </div>
+
+      <div id="mensaje-final"></div>
+
+      <div class="footer-marca">
+        <span>Claude by Anthropic</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- SECUENCIA INICIAL + CIERRE FINAL -->
+  <section id="vista-anim" aria-hidden="true">
+    <div class="escenario" id="escenario"></div>
+    <div class="franjas"></div>
+    <div class="destello" id="destello"></div>
+    <div class="subtitulos">
+      <div class="en" id="sub-en"></div>
+      <div class="es" id="sub-es"></div>
+    </div>
+
+    <div id="cierre-claude">
+      <div class="cierre-img-wrap">
+        <img id="img-cierre-claude" alt="Claude en el trono oscuro">
+      </div>
+      <div class="cierre-titulo">
+        <h2>CLAUDE</h2>
+        <div class="cierre-linea"></div>
+        <p>Soberano de la Cuota</p>
+      </div>
+    </div>
+
+    <div class="controles-anim">
+      <button class="btn-hud" id="btn-ir-final">Ir al cierre</button>
+      <button class="btn-hud" id="btn-volver-timer">Volver al contador</button>
+    </div>
+  </section>
+
+  <script>
+    // 1. TEMPORIZADOR: Jueves 17 de diciembre de 2026 a las 21:00 (9:00 PM)
+    const fechaObjetivo = new Date(2026, 11, 17, 21, 0, 0).getTime();
+    const vistaTimer = document.getElementById("vista-timer");
+    const vistaAnim = document.getElementById("vista-anim");
+    const cierreClaude = document.getElementById("cierre-claude");
+
+    let animDisparadaPorTiempo = false;
+
+    function marcarCuotaLista() {
+      document.getElementById("horas").textContent = "00";
+      document.getElementById("minutos").textContent = "00";
+      document.getElementById("segundos").textContent = "00";
+      document.getElementById("mensaje-final").textContent = "¡Tu cuota de Claude se ha reseteado!";
+
+      const badge = document.getElementById("badge");
+      badge.style.color = "#6BBF8A";
+      badge.style.borderColor = "rgba(107, 191, 138, 0.4)";
+      badge.style.backgroundColor = "rgba(107, 191, 138, 0.15)";
+      document.getElementById("punto").style.backgroundColor = "#6BBF8A";
+      document.getElementById("texto-badge").textContent = "Disponible para usar";
+    }
+
+    function actualizarTimer() {
+      const ahora = Date.now();
+      const diferencia = fechaObjetivo - ahora;
+
+      if (diferencia <= 0) {
+        marcarCuotaLista();
+        clearInterval(intervalo);
+        if (!animDisparadaPorTiempo) {
+          animDisparadaPorTiempo = true;
+          iniciarSecuenciaCompleta();
+        }
+        return;
+      }
+
+      const horas = Math.floor(diferencia / (1000 * 60 * 60));
+      const minutos = Math.floor((diferencia % (1000 * 60 * 60)) / (1000 * 60));
+      const segundos = Math.floor((diferencia % (1000 * 60)) / 1000);
+
+      document.getElementById("horas").textContent = String(horas).padStart(2, "0");
+      document.getElementById("minutos").textContent = String(minutos).padStart(2, "0");
+      document.getElementById("segundos").textContent = String(segundos).padStart(2, "0");
+    }
+
+    actualizarTimer();
+    const intervalo = setInterval(actualizarTimer, 1000);
+
+    // 2. RESOLUCIÓN AUTOMÁTICA DE RUTAS DE IMÁGENES Y AUDIO
+    const CANDIDATOS_IMG = {
+      aguila: ["assets/obj/aguila.webp", "assets/img/aguila.webp", "aguila.webp", "aguila (1).webp"],
+      arcole: ["assets/img/arcole.webp", "arcole.webp", "arcole (1).webp"],
+      piramides: ["assets/img/piramides.webp", "piramides.webp", "piramides (1).webp"],
+      egipto: ["assets/img/egipto.webp", "egipto.webp", "egipto (1).webp"],
+      rusia: ["assets/img/rusia.webp", "rusia.webp", "rusia (1).webp"],
+      austerlitz: ["assets/img/austerlitz.webp", "austerlitz (1).webp", "austerlitz.webp"],
+      moscu: ["assets/img/moscu.webp", "moscu.webp", "moscu (1).webp"],
+      borodino: ["assets/img/borodino.webp", "borodino.webp", "borodino (1).webp"],
+      alpes: ["assets/img/alpes.webp", "alpes.webp", "alpes (1).webp"],
+      claude_trono: ["claude_trono.jpg", "assets/img/claude_trono.jpg", "claude_trono.webp", "claude_trono.png"]
+    };
+
+    const CANDIDATOS_AUDIO = [
+      "assets/voz/intro_phonk.mp3",
+      "intro_phonk.mp3"
+    ];
+
+    function asignarImagenConFallback(imgEl, key) {
+      const lista = CANDIDATOS_IMG[key] || [];
+      let idx = 0;
+      if (!lista.length) return;
+      imgEl.src = lista[0];
+      imgEl.onerror = () => {
+        idx++;
+        if (idx < lista.length) {
+          imgEl.src = lista[idx];
+        }
+      };
+    }
+
+    function crearAudioConFallback(listaRutas) {
+      const aud = new Audio();
+      aud.preload = "auto";
+      let idx = 0;
+      aud.src = listaRutas[0];
+      aud.addEventListener("error", () => {
+        idx++;
+        if (idx < listaRutas.length) {
+          aud.src = listaRutas[idx];
+          if (!aud.paused) aud.play().catch(() => {});
+        }
+      });
+      return aud;
+    }
+
+    asignarImagenConFallback(document.getElementById("img-cierre-claude"), "claude_trono");
+
+    const W = (s, ts) => s.split(" ").map((w, i) => [w, ts[i]]);
+
+    const INTRO_CFG = {
+      endAt: 57.6,
+      cierreAt: 49.2,
+      scenes: [
+        [0, "aguila", "obj"],
+        [7.1, "arcole", ""],
+        [13.6, "piramides", "alt"],
+        [17.05, "egipto", ""],
+        [21.9, "rusia", "alt"],
+        [30.3, "moscu", ""],
+        [33.9, "austerlitz", ""],
+        [42.8, "borodino", "alt"],
+        [46.4, "alpes", ""],
+        [49.2, null, ""]
+      ],
+      lines: [
+        [W("My enemies are many.", [1.42, 2.18, 2.52, 2.9]), "Mis enemigos son muchos."],
+        [W("My equals are none.", [4.28, 4.62, 4.98, 5.36]), "Mis iguales… ninguno."],
+        [W("In the shade of olive trees,", [7.16, 7.8, 7.92, 8.22, 8.4, 8.58]), "A la sombra de los olivos,"],
+        [W("they said Italy could never be conquered.", [9.7, 9.88, 10.1, 10.66, 11.32, 11.62, 11.88]), "decían que Italia jamás sería conquistada."],
+        [W("In the land of pharaohs and kings,", [13.64, 14.4, 14.52, 14.82, 15.4, 16.14, 16.3]), "En la tierra de faraones y reyes,"],
+        [W("they said Egypt could never be humbled.", [17.06, 17.3, 17.58, 18.1, 18.8, 19.18, 19.5]), "decían que Egipto jamás sería humillado."],
+        [W("In the realm of forest and snow,", [21.98, 22.74, 22.9, 23.26, 23.48, 23.98, 24.38]), "En el reino del bosque y la nieve,"],
+        [W("they said Russia could never be tamed.", [25.52, 25.68, 25.92, 26.42, 27.12, 27.56, 27.8]), "decían que Rusia jamás sería domada."],
+        [W("Now they say nothing.", [30.34, 31.3, 31.6, 31.96]), "Ahora no dicen nada."],
+        [W("They fear me, like a force of nature,", [33.92, 34.88, 35.34, 36.12, 36.66, 36.8, 37.08, 37.36]), "Me temen, como a una fuerza de la naturaleza,"],
+        [W("a dealer in thunder and death.", [38.32, 38.44, 38.86, 39.34, 39.9, 40.48]), "un mercader de truenos y muerte."],
+        [W("I say, I am Napoleon.", [42.8, 43.3, 44.16, 44.48, 44.68]), "Yo digo: soy Napoleón."],
+        [W("I am Emperor.", [46.44, 46.78, 47.08]), "Soy el Emperador."]
+      ],
+      big: ["many.", "none.", "Italy", "Egypt", "Russia", "nothing.", "thunder", "death.", "Napoleon.", "Emperor."],
+      hits: [
+        [5.36, "shake"], [11.88, "soft"], [19.5, "soft"], [27.8, "soft"],
+        [31.96, "shake"], [39.34, "hard"], [40.48, "hard shake"], [44.68, "soft"], [47.08, "hard shake"]
+      ]
+    };
+
+    const escenario = document.getElementById("escenario");
+    const destello = document.getElementById("destello");
+    const subEn = document.getElementById("sub-en");
+    const subEs = document.getElementById("sub-es");
+
+    const capas = INTRO_CFG.scenes.map(([_, key, cls]) => {
+      const div = document.createElement("div");
+      div.className = "capa " + (cls || "");
+      if (key) {
+        const img = document.createElement("img");
+        img.alt = key;
+        img.decoding = "async";
+        asignarImagenConFallback(img, key);
+        const osc = document.createElement("i");
+        div.append(img, osc);
+      }
+      escenario.appendChild(div);
+      return div;
+    });
+
+    const audioIntro = crearAudioConFallback(CANDIDATOS_AUDIO);
+
+    let secActiva = false;
+    let cierreMostrado = false;
+    let idxEscena = -1;
+    let idxLinea = -1;
+    let idxHit = 0;
+    let rafSec = null;
+    let simInterval = null;
+
+    function lanzarEfecto(tipo) {
+      destello.className = "destello";
+      void destello.offsetWidth;
+      destello.className = "destello go" + (tipo.includes("soft") ? " soft" : "");
+      if (tipo.includes("shake")) {
+        escenario.classList.remove("sacudir");
+        void escenario.offsetWidth;
+        escenario.classList.add("sacudir");
+      }
+    }
+
+    function ponerLinea(i) {
+      idxLinea = i;
+      if (i < 0) {
+        subEn.innerHTML = "";
+        subEs.classList.remove("lit");
+        return;
+      }
+      const linea = INTRO_CFG.lines[i];
+      subEn.innerHTML = linea[0].map(([w]) =>
+        `<span class="${INTRO_CFG.big.includes(w) ? "big" : ""}">${w}</span>`
+      ).join("");
+      subEs.textContent = linea[1];
+      subEs.classList.toggle("lit", Boolean(linea[1]));
+    }
+
+    function mostrarCierreClaude() {
+      if (cierreMostrado) return;
+      cierreMostrado = true;
+      clearInterval(simInterval);
+      ponerLinea(-1);
+      cierreClaude.classList.add("visible");
+      lanzarEfecto("hard shake");
+    }
+
+    function tickSecuencia(tiempoFallback = 0) {
+      if (!secActiva) return;
+      const t = (!audioIntro.paused && audioIntro.currentTime > 0) ? audioIntro.currentTime : tiempoFallback;
+
+      let s = -1;
+      for (let i = 0; i < INTRO_CFG.scenes.length; i++) {
+        if (t >= INTRO_CFG.scenes[i][0]) s = i;
+      }
+      if (s !== idxEscena) {
+        capas.forEach((c, i) => c.classList.toggle("act", i === s));
+        if (idxEscena >= 0) lanzarEfecto("soft");
+        idxEscena = s;
+      }
+
+      let l = -1;
+      for (let i = 0; i < INTRO_CFG.lines.length; i++) {
+        if (t >= INTRO_CFG.lines[i][0][0][1] - 0.08) l = i;
+      }
+      if (t >= INTRO_CFG.cierreAt) l = -1;
+      if (l !== idxLinea) ponerLinea(l);
+
+      if (l >= 0) {
+        const palabras = INTRO_CFG.lines[l][0];
+        [...subEn.children].forEach((sp, i) => {
+          sp.classList.toggle("lit", t >= palabras[i][1] - 0.05);
+        });
+      }
+
+      while (idxHit < INTRO_CFG.hits.length && t >= INTRO_CFG.hits[idxHit][0]) {
+        lanzarEfecto(INTRO_CFG.hits[idxHit][1]);
+        idxHit++;
+      }
+
+      if (t >= INTRO_CFG.cierreAt) {
+        mostrarCierreClaude();
+        return;
+      }
+
+      rafSec = requestAnimationFrame(() => tickSecuencia(t + 0.016));
+    }
+
+    function limpiarSecuencia() {
+      secActiva = false;
+      cierreMostrado = false;
+      idxEscena = -1;
+      idxLinea = -1;
+      idxHit = 0;
+      cancelAnimationFrame(rafSec);
+      clearInterval(simInterval);
+      capas.forEach(c => c.classList.remove("act"));
+      ponerLinea(-1);
+      cierreClaude.classList.remove("visible");
+      audioIntro.pause();
+      audioIntro.currentTime = 0;
+    }
+
+    function iniciarSecuenciaCompleta() {
+      limpiarSecuencia();
+      vistaTimer.classList.add("oculto");
+      vistaAnim.classList.add("activa");
+      vistaAnim.setAttribute("aria-hidden", "false");
+      secActiva = true;
+      lanzarEfecto("hard");
+
+      let sim = 0;
+      simInterval = setInterval(() => {
+        if (!secActiva || cierreMostrado) {
+          clearInterval(simInterval);
+          return;
+        }
+        if (audioIntro.paused || audioIntro.currentTime === 0) {
+          sim += 0.2;
+          tickSecuencia(sim);
+        }
+      }, 200);
+
+      audioIntro.play().catch(() => {});
+      rafSec = requestAnimationFrame(() => tickSecuencia(0));
+    }
+
+    function volverAlContador() {
+      limpiarSecuencia();
+      vistaAnim.classList.remove("activa");
+      vistaAnim.setAttribute("aria-hidden", "true");
+      vistaTimer.classList.remove("oculto");
+    }
+
+    document.getElementById("btn-ir-final").addEventListener("click", mostrarCierreClaude);
+    document.getElementById("btn-volver-timer").addEventListener("click", volverAlContador);
+  </script>
+</body>
+</html>
